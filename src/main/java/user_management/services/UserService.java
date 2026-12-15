@@ -4,8 +4,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import user_management.api.UserCreated;
 import user_management.dtos.requests.AddressDTO;
 import user_management.dtos.requests.UserRequest;
 import user_management.dtos.responses.UserResponse;
@@ -18,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 @Service
 public class UserService {
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher events;
 
     public List<UserResponse> getAllUsers() {
         return userRepository.findAll().stream()
@@ -30,10 +33,15 @@ public class UserService {
                 .map(this::userToUserResponse);
     }
 
-    public void postUser(UserRequest requestBody) {
+    public boolean postUser(UserRequest requestBody) {
+        if(userRepository.existsByEmail(requestBody.getEmail())){
+            return false;
+        }
         User user = new User();
         userResponseToUser(user, requestBody);
-        userRepository.save(user);
+        User saved = userRepository.save(user);
+        events.publishEvent(new UserCreated(saved.getId(), saved.getEmail()));
+        return true;
     }
 
     public boolean putUserById(Long id, UserRequest requestBody) {

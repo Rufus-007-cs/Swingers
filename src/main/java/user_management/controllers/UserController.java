@@ -40,7 +40,10 @@ public class UserController {
 
     @PostMapping
     public ResponseEntity<?> addUser(@RequestBody UserRequest request) {
-        userService.postUser(request);
+        boolean OpResult = userService.postUser(request);
+        if(!OpResult){
+            return ResponseEntity.status(409).build();
+        }
         return ResponseEntity.status(201).build();
     }
 
